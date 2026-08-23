@@ -51,12 +51,12 @@ export default function Index({ users, queryParams = null, success }) {
     }
   }, [success]);
 
-  const deleteUser = (user) => {
-    if (!window.confirm("Are you sure you want to delete the user?")) {
-      return;
-    }
-    router.delete(route('user.destroy', user.id));
-  }
+  // const deleteUser = (user) => {
+  //   if (!window.confirm("Are you sure you want to delete the user?")) {
+  //     return;
+  //   }
+  //   router.delete(route('user.destroy', user.id));
+  // }
 
   return (
     <AuthenticatedLayout
@@ -165,13 +165,13 @@ export default function Index({ users, queryParams = null, success }) {
                         </td>
                         <td className="px-3 py-2 text-nowrap">
                           <Link
-                            href={route("user.edit", user.id)}
+                            // href={route("user.edit", user.id)}
                             className="font-medium text-blue-600 dark:text-blue-500 hover:underline mx-1"
                           >
                             Edit
                           </Link>
                           <button
-                            onClick={(e) => deleteUser(user)}
+                            // onClick={(e) => deleteUser(user)}
                             className="font-medium text-red-600 dark:text-red-500 hover:underline mx-1"
                           >
                             Delete

@@ -60,9 +60,10 @@ export default function DeleteUserForm({ className = '' }) {
                 </p>
             </header>
 
-            <DangerButton onClick={confirmUserDeletion}>
+            <DangerButton disabled={true}>
                 Delete Account
             </DangerButton>
+            <span className='text-gray-500 ml-2'>You can't Delete account for now.</span>
 
             <Modal show={confirmingUserDeletion} onClose={closeModal}>
                 <form onSubmit={deleteUser} className="p-6">

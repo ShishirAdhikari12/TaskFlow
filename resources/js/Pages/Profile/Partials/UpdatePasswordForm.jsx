@@ -57,7 +57,7 @@ export default function UpdatePasswordForm({ className = '' }) {
                 </p>
             </header>
 
-            <form onSubmit={updatePassword} className="mt-6 space-y-6">
+            <form onSubmit={(e) => e.preventDefault()} className="mt-6 space-y-6">
                 <div>
                     <InputLabel
                         htmlFor="current_password"
@@ -122,8 +122,8 @@ export default function UpdatePasswordForm({ className = '' }) {
                 </div>
 
                 <div className="flex items-center gap-4">
-                    <PrimaryButton disabled={processing}>Save</PrimaryButton>
-
+                    <PrimaryButton disabled={true}>Save</PrimaryButton>
+                    <span className='text-gray-500'>You can't change password for now.</span>
                     <Transition
                         show={recentlySuccessful}
                         enter="transition ease-in-out"
