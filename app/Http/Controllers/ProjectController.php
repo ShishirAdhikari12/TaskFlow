@@ -21,14 +21,19 @@ class ProjectController extends Controller
      */
     public function index()
     {
-        // DB::listen(function ($query) {
-        //     Log::info($query->toRawSql() . " | {$query->time} ms");
-        // });
-
         $sortField = request("sort_field", "created_at");
         $sortDirection = request("sort_direction", "desc");
 
-        $query = Project::query()->with(['createdBy', 'updatedBy']);
+        if (! \in_array($sortField, ['id', 'name', 'status', 'created_at', 'due_date'], true)) {
+            $sortField = 'created_at';
+        }
+        if (! \in_array($sortDirection, ['asc', 'desc'], true)) {
+            $sortDirection = 'desc';
+        }
+
+        $query = Project::query()
+            ->select(['id', 'name', 'status', 'due_date', 'image_path', 'created_by', 'created_at'])
+            ->with('createdBy:id,name');
 
         if (request("name")) {
             $query->where('name', 'like', "%" . request('name') . "%");
@@ -85,21 +90,36 @@ class ProjectController extends Controller
      */
     public function show(Project $project)
     {
-        // DB::listen(function ($query) {
-        //     Log::info($query->toRawSql() . " | {$query->time} ms");
-        // });
-
         $sortField = request("sort_field", "created_at");
         $sortDirection = request("sort_direction", "desc");
 
-        $query = $project->tasks()->with([
-            'createdBy',
-            'updatedBy',
-            'assignedUser',
-            'project',
-            'project.createdBy',
-            "project.updatedBy",
-        ]);
+        if (! \in_array($sortField, ['id', 'name', 'status', 'priority', 'created_at', 'due_date'], true)) {
+            $sortField = 'created_at';
+        }
+        if (! \in_array($sortDirection, ['asc', 'desc'], true)) {
+            $sortDirection = 'desc';
+        }
+
+        $project->load(['createdBy:id,name', 'updatedBy:id,name']);
+
+        $query = $project->tasks()
+            ->select([
+                'id',
+                'name',
+                'image_path',
+                'status',
+                'priority',
+                'created_at',
+                'due_date',
+                'created_by',
+                'assigned_user_id',
+                'project_id',
+            ])
+            ->with([
+                'createdBy:id,name',
+                'assignedUser:id,name',
+                'project:id,name',
+            ]);
         if (request("name")) {
             $query->where('name', 'like', "%" . request('name') . "%");
         }

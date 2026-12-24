@@ -18,21 +18,34 @@ class TaskController extends Controller
      */
     public function index()
     {
-        // DB::listen(function ($query) {
-        //     Log::info($query->toRawSql() . " | {$query->time} ms");
-        // });
-
         $sortField = request("sort_field", "created_at");
         $sortDirection = request("sort_direction", "desc");
 
-        $query = Task::query()->with([
-            'createdBy',
-            'updatedBy',
-            'assignedUser',
-            'project',
-            'project.createdBy',
-            "project.updatedBy",
-        ]);
+        if (! \in_array($sortField, ['id', 'name', 'status', 'priority', 'created_at', 'due_date'], true)) {
+            $sortField = 'created_at';
+        }
+        if (! \in_array($sortDirection, ['asc', 'desc'], true)) {
+            $sortDirection = 'desc';
+        }
+
+        $query = Task::query()
+            ->select([
+                'id',
+                'name',
+                'image_path',
+                'status',
+                'priority',
+                'created_at',
+                'due_date',
+                'created_by',
+                'assigned_user_id',
+                'project_id',
+            ])
+            ->with([
+                'createdBy:id,name',
+                'assignedUser:id,name',
+                'project:id,name',
+            ]);
 
         if (request("name")) {
             $query->where('name', 'like', "%" . request('name') . "%");
@@ -103,17 +116,11 @@ class TaskController extends Controller
      */
     public function show(Task $task)
     {
-        // DB::listen(function ($query) {
-        //     Log::info($query->toRawSql() . " | {$query->time} ms");
-        // });
-
-        $task->with([
-            'createdBy',
-            'updatedBy',
-            'assignedUser',
-            'project',
-            'project.createdBy',
-            "project.updatedBy",
+        $task->load([
+            'createdBy:id,name',
+            'updatedBy:id,name',
+            'assignedUser:id,name',
+            'project:id,name',
         ]);
 
         return inertia("Task/Show", [
@@ -126,6 +133,11 @@ class TaskController extends Controller
      */
     public function edit(Task $task)
     {
+        $task->load([
+            'assignedUser:id,name',
+            'project:id,name',
+        ]);
+
         $users = DB::table('users')
             ->select('users.id', 'users.name')
             ->get();
@@ -182,24 +194,36 @@ class TaskController extends Controller
 
     public function myTasks()
     {
-        // DB::listen(function ($query) {
-        //     Log::info($query->toRawSql() . " | {$query->time} ms");
-        // });
-
         $sortField = request("sort_field", "created_at");
         $sortDirection = request("sort_direction", "desc");
+
+        if (! \in_array($sortField, ['id', 'name', 'status', 'priority', 'created_at', 'due_date'], true)) {
+            $sortField = 'created_at';
+        }
+        if (! \in_array($sortDirection, ['asc', 'desc'], true)) {
+            $sortDirection = 'desc';
+        }
 
         $user = Auth::id();
 
         $query = Task::query()
             ->where('assigned_user_id', $user)
+            ->select([
+                'id',
+                'name',
+                'image_path',
+                'status',
+                'priority',
+                'created_at',
+                'due_date',
+                'created_by',
+                'assigned_user_id',
+                'project_id',
+            ])
             ->with([
-                'createdBy',
-                'updatedBy',
-                'assignedUser',
-                'project',
-                'project.createdBy',
-                "project.updatedBy",
+                'createdBy:id,name',
+                'assignedUser:id,name',
+                'project:id,name',
             ]);
 
         if (request("name")) {

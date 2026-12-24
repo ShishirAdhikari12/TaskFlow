@@ -23,16 +23,19 @@ class TaskResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
-            'description' => $this->description,
+            'description' => $this->whenHas('description'),
             'created_at' => (new Carbon($this->created_at))->format('Y-m-d'),
             'due_date' => (new Carbon($this->due_date))->format('Y-m-d'),
             'status' => $this->status,
             'priority' => $this->priority,
             ...$this->imageUrls($this->image_path),
-            'project' => new ProjectResource($this->project),
-            'assignedUser' => $this->assignedUser ? new UserResource($this->assignedUser) : null,
-            'createdBy' => new UserResource($this->createdBy),
-            'updatedBy' => new UserResource($this->updatedBy),
+            'project' => $this->whenLoaded('project', fn ($project) => [
+                'id' => $project->id,
+                'name' => $project->name,
+            ]),
+            'assignedUser' => new UserResource($this->whenLoaded('assignedUser')),
+            'createdBy' => new UserResource($this->whenLoaded('createdBy')),
+            'updatedBy' => new UserResource($this->whenLoaded('updatedBy')),
         ];
     }
 }
