@@ -35,7 +35,7 @@ export default function Login({ status, canResetPassword }) {
         <div className='my-4'>
           <h3 className='text-sm text-gray-500 font-bold underline'>Demo Account</h3>
           <p className='text-sm text-gray-500'><span className='font-bold underline'>Email: </span><span>ram@gmail.com</span></p>
-          <p className='text-sm text-gray-500'><span className='font-bold underline'>Password: </span><span>ram@12345</span></p>
+          <p className='text-sm text-gray-500'><span className='font-bold underline'>Password: </span><span>Ram@12345</span></p>
         </div>
         <div>
           <InputLabel htmlFor="email" value="Email" />

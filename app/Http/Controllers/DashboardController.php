@@ -13,54 +13,49 @@ use Inertia\Inertia;
 class DashboardController extends Controller
 {
     public function index()
-    {
-        // DB::listen(function ($query) {
-        //     Log::info($query->toRawSql() . " | {$query->time} ms");
-        // });
+{
+    $user = Auth::id();
 
-        $user = Auth::id();
-        $totalPendingTasks = Task::where('status', 'pending')->count();
-        $myPendingTasks = Task::where('assigned_user_id', $user)
-            ->where('status', 'pending')
-            ->count();
+    $stats = Task::selectRaw("
+        COUNT(CASE WHEN status = 'pending' THEN 1 END) as total_pending_tasks,
+        COUNT(CASE WHEN status = 'in_progress' THEN 1 END) as total_in_progress_tasks,
+        COUNT(CASE WHEN status = 'completed' THEN 1 END) as total_completed_tasks,
 
-        $totalInProgressTasks = Task::where('status', 'in_progress')->count();
-        $myInProgressTasks = Task::where('assigned_user_id', $user)
-            ->where('status', 'in_progress')
-            ->count();
+        COUNT(CASE WHEN assigned_user_id = ? AND status = 'pending' THEN 1 END) as my_pending_tasks,
+        COUNT(CASE WHEN assigned_user_id = ? AND status = 'in_progress' THEN 1 END) as my_in_progress_tasks,
+        COUNT(CASE WHEN assigned_user_id = ? AND status = 'completed' THEN 1 END) as my_completed_tasks
+    ", [$user, $user, $user])
+    ->first();
 
-        $totalCompletedTasks = Task::where('status', 'completed')->count();
-        $myCompletedTasks = Task::where('assigned_user_id', $user)
-            ->where('status', 'completed')
-            ->count();
+    $activeTasks = DB::table('tasks as t')
+        ->leftJoin('projects as p', 't.project_id', '=', 'p.id')
+        ->where('t.assigned_user_id', $user)
+        ->whereIn('t.status', ['pending', 'in_progress'])
+        ->orderByDesc('t.created_at')
+        ->limit(10)
+        ->select([
+            't.id',
+            't.project_id',
+            'p.name as project_name',
+            't.name',
+            't.status',
+            't.priority',
+            't.created_at',
+            't.due_date',
+        ])
+        ->get();
 
-        $activeTasks = DB::table('tasks as t')
-            ->where('t.assigned_user_id', $user)
-            ->whereIn('t.status', ['pending', 'in_progress'])
-            ->orderBy('t.created_at', 'desc')
-            ->limit(10)
-            ->leftJoin('projects as p', 't.project_id', '=', 'p.id')
-            ->leftJoin('users as u', 't.assigned_user_id', '=', 'u.id')
-            ->select([
-                't.id',
-                't.project_id',
-                'p.name as project_name',
-                't.name',
-                't.status',
-                't.priority',
-                't.created_at',
-                't.due_date',
-            ])
-            ->get();
+    return Inertia('Dashboard', [
+        'totalPendingTasks' => $stats->total_pending_tasks,
+        'myPendingTasks' => $stats->my_pending_tasks,
 
-        return Inertia('Dashboard', compact(
-            'totalPendingTasks',
-            'myPendingTasks',
-            'totalInProgressTasks',
-            'myInProgressTasks',
-            'totalCompletedTasks',
-            'myCompletedTasks',
-            'activeTasks',
-        ));
-    }
+        'totalInProgressTasks' => $stats->total_in_progress_tasks,
+        'myInProgressTasks' => $stats->my_in_progress_tasks,
+
+        'totalCompletedTasks' => $stats->total_completed_tasks,
+        'myCompletedTasks' => $stats->my_completed_tasks,
+
+        'activeTasks' => $activeTasks,
+    ]);
+}
 }
