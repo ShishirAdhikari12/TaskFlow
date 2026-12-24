@@ -2,60 +2,69 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Resources\TaskResource;
 use App\Models\Task;
-use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-// use Illuminate\Support\Facades\Log;
-use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
     public function index()
-{
-    $user = Auth::id();
+    {
+        $userId = Auth::id();
+        $today = now()->startOfDay();
+        $nextWeek = $today->copy()->addDays(7);
 
-    $stats = Task::selectRaw("
-        COUNT(CASE WHEN status = 'pending' THEN 1 END) as total_pending_tasks,
-        COUNT(CASE WHEN status = 'in_progress' THEN 1 END) as total_in_progress_tasks,
-        COUNT(CASE WHEN status = 'completed' THEN 1 END) as total_completed_tasks,
+        $stats = Task::query()
+            ->where('assigned_user_id', $userId)
+            ->selectRaw("
+                COUNT(*) as total_tasks,
+                COUNT(CASE WHEN status = 'pending' THEN 1 END) as pending_tasks,
+                COUNT(CASE WHEN status = 'in_progress' THEN 1 END) as in_progress_tasks,
+                COUNT(CASE WHEN status = 'completed' THEN 1 END) as completed_tasks,
+                COUNT(CASE WHEN status IN ('pending', 'in_progress') AND due_date < ? THEN 1 END) as overdue_tasks,
+                COUNT(CASE WHEN status IN ('pending', 'in_progress') AND due_date >= ? AND due_date < ? THEN 1 END) as due_soon_tasks
+            ", [
+                $today->toDateTimeString(),
+                $today->toDateTimeString(),
+                $nextWeek->toDateTimeString(),
+            ])
+            ->first();
 
-        COUNT(CASE WHEN assigned_user_id = ? AND status = 'pending' THEN 1 END) as my_pending_tasks,
-        COUNT(CASE WHEN assigned_user_id = ? AND status = 'in_progress' THEN 1 END) as my_in_progress_tasks,
-        COUNT(CASE WHEN assigned_user_id = ? AND status = 'completed' THEN 1 END) as my_completed_tasks
-    ", [$user, $user, $user])
-    ->first();
+        $activeTasks = DB::table('tasks as t')
+            ->leftJoin('projects as p', 't.project_id', '=', 'p.id')
+            ->where('t.assigned_user_id', $userId)
+            ->whereIn('t.status', ['pending', 'in_progress'])
+            ->orderByRaw('CASE WHEN t.due_date IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('t.due_date')
+            ->orderByDesc('t.created_at')
+            ->limit(6)
+            ->select([
+                't.id',
+                't.project_id',
+                'p.name as project_name',
+                't.name',
+                't.status',
+                't.priority',
+                't.due_date',
+            ])
+            ->get()
+            ->map(function ($task) use ($today) {
+                $dueDate = $task->due_date ? Carbon::parse($task->due_date) : null;
+                $task->due_date = $dueDate?->toDateString();
+                $task->is_overdue = $dueDate?->lt($today) ?? false;
 
-    $activeTasks = DB::table('tasks as t')
-        ->leftJoin('projects as p', 't.project_id', '=', 'p.id')
-        ->where('t.assigned_user_id', $user)
-        ->whereIn('t.status', ['pending', 'in_progress'])
-        ->orderByDesc('t.created_at')
-        ->limit(10)
-        ->select([
-            't.id',
-            't.project_id',
-            'p.name as project_name',
-            't.name',
-            't.status',
-            't.priority',
-            't.created_at',
-            't.due_date',
-        ])
-        ->get();
+                return $task;
+            });
 
-    return Inertia('Dashboard', [
-        'totalPendingTasks' => $stats->total_pending_tasks,
-        'myPendingTasks' => $stats->my_pending_tasks,
-
-        'totalInProgressTasks' => $stats->total_in_progress_tasks,
-        'myInProgressTasks' => $stats->my_in_progress_tasks,
-
-        'totalCompletedTasks' => $stats->total_completed_tasks,
-        'myCompletedTasks' => $stats->my_completed_tasks,
-
-        'activeTasks' => $activeTasks,
-    ]);
-}
+        return Inertia('Dashboard', [
+            'totalTasks' => (int) $stats->total_tasks,
+            'pendingTasks' => (int) $stats->pending_tasks,
+            'inProgressTasks' => (int) $stats->in_progress_tasks,
+            'completedTasks' => (int) $stats->completed_tasks,
+            'overdueTasks' => (int) $stats->overdue_tasks,
+            'dueSoonTasks' => (int) $stats->due_soon_tasks,
+            'activeTasks' => $activeTasks,
+        ]);
+    }
 }
