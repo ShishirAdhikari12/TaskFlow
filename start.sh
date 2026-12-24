@@ -6,4 +6,6 @@ php artisan view:cache
 
 php artisan migrate --force
 
-exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf
+php-fpm -D
+
+nginx -g "daemon off;"

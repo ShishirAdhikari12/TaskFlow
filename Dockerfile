@@ -1,33 +1,47 @@
-FROM richarvey/nginx-php-fpm:3.1.6
+FROM php:8.4-fpm
 
 WORKDIR /var/www/html
 
-COPY . .
-
-RUN apk add --no-cache \
+RUN apt-get update && apt-get install -y \
+    nginx \
+    git \
+    unzip \
+    curl \
+    libpq-dev \
+    libpng-dev \
+    libjpeg-dev \
+    libfreetype6-dev \
+    libzip-dev \
     nodejs \
     npm \
-    git \
-    zip \
-    unzip \
-    libpng-dev \
-    libjpeg-turbo-dev \
-    freetype-dev
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install \
+        pdo_pgsql \
+        mbstring \
+        bcmath \
+        exif \
+        gd \
+        zip \
+        opcache \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+
+COPY . .
 
 RUN composer install --no-dev --optimize-autoloader
 
-RUN npm install
-RUN npm run build
+RUN npm install && npm run build
 
 RUN php artisan storage:link || true
 
-RUN chown -R nginx:nginx storage bootstrap/cache
+RUN chmod +x start.sh
 
-COPY docker/nginx/default.conf /etc/nginx/sites-enabled/default.conf
-COPY docker/php/php.ini /usr/local/etc/php/conf.d/custom.ini
-COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
-COPY docker/start-container /start-container
+COPY nginx.conf /etc/nginx/sites-enabled/default
 
-RUN chmod +x /start-container
+RUN chown -R www-data:www-data storage bootstrap/cache
 
-CMD ["/start-container"]
+EXPOSE 8080
+
+CMD ["./start.sh"]
