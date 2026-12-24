@@ -7,13 +7,15 @@ import InputError from '@/Components/InputError'
 import TextAreaInput from '@/Components/TextAreaInput'
 import SelectInput from '@/Components/SelectInput'
 import { TASK_PRIORITY_RING_CLASS_MAP, TASK_STATUS_RING_CLASS_MAP } from '@/constants'
+import ImageCropInput from '@/Components/ImageCropInput'
 
 const Create = ({ users, projects }) => {
   // console.log(projects);
   const { data, setData, post, errors, reset } = useForm({
     project_id: '',
     assigned_user_id: '',
-    image: '',
+    image: null,
+    image_crop: null,
     name: '',
     status: '',
     priority: '',
@@ -99,24 +101,15 @@ const Create = ({ users, projects }) => {
                     />
                   </div>
                 </div>
-                {/* Image  */}
-                <div className='mb-2 mt-6'>
-                  <InputLabel
-                    htmlFor="task_image_path"
-                    value="Task Image"
-                  />
-                  <TextInput
-                    id="task_image_path"
-                    type="file"
-                    name="image"
-                    className="mt-1 block w-full"
-                    onChange={e => setData('image', e.target.files[0])}
-                  />
-                  <InputError
-                    message={errors.image}
-                    className='mt-2 text-red-500'
-                  />
-                </div>
+                <ImageCropInput
+                  id="task_image_path"
+                  label="Task Image"
+                  image={data.image}
+                  onImageChange={(image) => setData('image', image)}
+                  onCropChange={(crop) => setData('image_crop', crop)}
+                  error={errors.image}
+                  cropError={errors.image_crop}
+                />
                 {/* Task Name  */}
                 <div className='mb-2'>
                   <InputLabel

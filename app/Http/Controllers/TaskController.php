@@ -7,13 +7,9 @@ use App\Http\Requests\UpdateTaskRequest;
 use App\Models\Task;
 use App\Http\Resources\TaskResource;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
-
-use function Laravel\Prompts\table;
+use App\Services\ImageVariantStorage;
 
 class TaskController extends Controller
 {
@@ -81,17 +77,19 @@ class TaskController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreTaskRequest $request)
+    public function store(StoreTaskRequest $request, ImageVariantStorage $imageStorage)
     {
         $data = $request->validated();
         /** @var UploadedFile|null $image */
         $image = $data['image'] ?? null;
+        $crop = $data['image_crop'] ?? null;
+        unset($data['image_crop']);
 
         $data["created_by"] = Auth::id();
         $data["updated_by"] = Auth::id();
 
-        if ($image) {
-            $data['image_path'] = $image->store('task/' . Str::random(10), 'public');
+        if ($image instanceof UploadedFile) {
+            $data['image_path'] = $imageStorage->store($image, 'task', $crop);
         }
         unset($data['image']);
         Task::create($data);
@@ -147,22 +145,25 @@ class TaskController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateTaskRequest $request, Task $task)
+    public function update(UpdateTaskRequest $request, Task $task, ImageVariantStorage $imageStorage)
     {
         $data = $request->validated();
         /** @var UploadedFile|null $image */
         $image = $data['image'] ?? null;
+        $crop = $data['image_crop'] ?? null;
+        unset($data['image_crop']);
 
         if ($image instanceof UploadedFile) {
-            if ($task->image_path) {
-                Storage::disk('public')->deleteDirectory(dirname($task->image_path));
-            }
-            $data['image_path'] = $image->store('task/' . Str::random(10), 'public');
+            $oldImagePath = $task->image_path;
+            $data['image_path'] = $imageStorage->store($image, 'task', $crop);
         }
 
         unset($data['image']);
         $data['updated_by'] = Auth::id();
         $task->update($data);
+        if ($image instanceof UploadedFile) {
+            $imageStorage->delete($oldImagePath);
+        }
 
         return to_route('task.index')
             ->with('success', 'Task is Updated');
@@ -171,19 +172,10 @@ class TaskController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Task $task)
+    public function destroy(Task $task, ImageVariantStorage $imageStorage)
     {
         $name = $task->name;
-        // if ($task->image_path) {
-        //     Storage::disk('public')->delete(dirname($task->image_path));
-        // }
-
-        // temporary delete code to ignore for dummy task
-        if ($task->image_path && !filter_var($task->image_path, FILTER_VALIDATE_URL)) {
-            Storage::disk('public')->deleteDirectory(dirname($task->image_path));
-        }
-
-
+        $imageStorage->delete($task->image_path);
         $task->delete();
         return to_route('task.index')->with('success', "Task \"$name\" is Deleted");
     }

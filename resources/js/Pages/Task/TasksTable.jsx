@@ -155,17 +155,17 @@ const TasksTable = ({ tasks, queryParams = null, hideProjectColumn = false }) =>
                 className="bg-white border-b dark:bg-gray-800 dark:border-gray-700"
                 key={task.id}
               >
-                <td className="px-3 py-2">{task.id}</td>
-                <td className="px-3 py-2">
+                <td className="px-1 py-2">{task.id}</td>
+                <td className="px-1 py-2">
                   <img
-                    src={task.image_path}
-                    style={{ width: 80 }}
-                    className="min-w-20"
-                    alt="task image"
+                    src={task.image_thumbnail_url}
+                    className="block aspect-square shrink-0 rounded object-cover"
+                    style={{ width: 50, height: 50, objectFit: 'cover' }}
+                    alt={`${task.name} thumbnail`}
                   />
                 </td>
                 {!hideProjectColumn && <td title={task.project.name}
-                  className="px-3 py-2 hover:underline dark:hover:text-white hover:text-black"
+                  className="px-1 py-2 hover:underline dark:hover:text-white hover:text-black"
                 >
                   <Link
                     href={route('project.show', task.project.id)}
@@ -175,7 +175,7 @@ const TasksTable = ({ tasks, queryParams = null, hideProjectColumn = false }) =>
                     {task.project.name}
                   </Link>
                 </td>}
-                <td className="px-3 py-2">
+                <td className="px-1 py-2">
                   <Link
                     href={route("task.show", task.id)}
                     className="hover:underline hover:text-black dark:hover:text-white"

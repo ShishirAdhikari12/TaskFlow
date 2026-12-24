@@ -8,14 +8,11 @@ use App\Http\Resources\ProjectResource;
 use App\Http\Resources\TaskResource;
 use App\Models\Project;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
+use App\Services\ImageVariantStorage;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 
 // use Illuminate\Support\Facades\DB;
 // use Illuminate\Support\Facades\Log;
-
-use function Termwind\render;
 
 class ProjectController extends Controller
 {
@@ -62,17 +59,19 @@ class ProjectController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreProjectRequest $request)
+    public function store(StoreProjectRequest $request, ImageVariantStorage $imageStorage)
     {
         $data = $request->validated();
         /** @var UploadedFile|null $image */
         $image = $data['image'] ?? null;
+        $crop = $data['image_crop'] ?? null;
+        unset($data['image_crop']);
 
         $data["created_by"] = Auth::id();
         $data["updated_by"] = Auth::id();
 
-        if ($image) {
-            $data['image_path'] = $image->store('project/' . Str::random(10), 'public');
+        if ($image instanceof UploadedFile) {
+            $data['image_path'] = $imageStorage->store($image, 'project', $crop);
         }
         unset($data['image']);
         Project::create($data);
@@ -132,22 +131,25 @@ class ProjectController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateProjectRequest $request, Project $project)
+    public function update(UpdateProjectRequest $request, Project $project, ImageVariantStorage $imageStorage)
     {
         $data = $request->validated();
         /** @var UploadedFile|null $image */
         $image = $data['image'] ?? null;
+        $crop = $data['image_crop'] ?? null;
+        unset($data['image_crop']);
 
         if ($image instanceof UploadedFile) {
-            if ($project->image_path) {
-                Storage::disk('public')->deleteDirectory(dirname($project->image_path));
-            }
-            $data['image_path'] = $image->store('project/' . Str::random(10), 'public');
+            $oldImagePath = $project->image_path;
+            $data['image_path'] = $imageStorage->store($image, 'project', $crop);
         }
 
         unset($data['image']);
         $data['updated_by'] = Auth::id();
         $project->update($data);
+        if ($image instanceof UploadedFile) {
+            $imageStorage->delete($oldImagePath);
+        }
 
         return to_route('project.index')
             ->with('success', 'Project is Updated');
@@ -156,19 +158,10 @@ class ProjectController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Project $project)
+    public function destroy(Project $project, ImageVariantStorage $imageStorage)
     {
         $name = $project->name;
-        // if ($project->image_path) {
-        //     Storage::disk('public')->delete(dirname($project->image_path));
-        // }
-
-        // temporary delete code to ignore for dummy project
-        if ($project->image_path && !filter_var($project->image_path, FILTER_VALIDATE_URL)) {
-            Storage::disk('public')->deleteDirectory(dirname($project->image_path));
-        }
-
-
+        $imageStorage->delete($project->image_path);
         $project->delete();
         return to_route('project.index')->with('success', "Project \"$name\" is Deleted");
     }

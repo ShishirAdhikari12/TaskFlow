@@ -1,7 +1,7 @@
-import { USER_STATUS_CLASS_MAP, USER_STATUS_TEXT_MAP } from '@/constants';
+// import { USER_STATUS_CLASS_MAP, USER_STATUS_TEXT_MAP } from '@/constants';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head } from '@inertiajs/react';
-import TasksTable from '../Task/TasksTable';
+// import TasksTable from '../Task/TasksTable';
 
 export default function Show({ user, tasks, queryParams }) {
   return (
@@ -39,7 +39,7 @@ export default function Show({ user, tasks, queryParams }) {
                     <label className='font-bold text-lg'>User Name</label>
                     <p className='mt-1 text-gray-700 dark:text-gray-300'>{user.name}</p>
                   </div>
-                  <div className='mt-4'>
+                  {/* <div className='mt-4'>
                     <label className='font-bold text-lg'>User Status</label>
                     <p className='mt-1'>
                       <span
@@ -48,7 +48,7 @@ export default function Show({ user, tasks, queryParams }) {
                         {USER_STATUS_TEXT_MAP[user.status]}
                       </span>
                     </p>
-                  </div>
+                  </div> */}
                   <div className='mt-4'>
                     <label className='font-bold text-lg'>Created By</label>
                     <p className='mt-1 text-gray-700 dark:text-gray-300'>{user.createdBy.name}</p>

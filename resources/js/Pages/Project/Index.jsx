@@ -170,9 +170,9 @@ export default function Index({ projects, queryParams = null, success }) {
                         <td className="px-3 py-2">{project.id}</td>
                         <td className="px-3 py-2">
                           <img
-                            src={project.image_path}
-                            style={{ width: 80 }}
-                            alt="project image"
+                            src={project.image_thumbnail_url}
+                            className="h-[50px] w-[50px] rounded object-cover"
+                            alt={`${project.name} thumbnail`}
                           />
                         </td>
                         <td className="px-3 py-2 hover:underline dark:hover:text-white hover:text-black">

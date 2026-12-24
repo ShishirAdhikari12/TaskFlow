@@ -26,6 +26,11 @@ class UpdateTaskRequest extends FormRequest
         return [
             "name" => ['required', 'max:225'],
             'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:2048'],
+            'image_crop' => ['nullable', 'array:x,y,width,height'],
+            'image_crop.x' => ['required_with:image_crop', 'integer', 'min:0'],
+            'image_crop.y' => ['required_with:image_crop', 'integer', 'min:0'],
+            'image_crop.width' => ['required_with:image_crop', 'integer', 'min:1'],
+            'image_crop.height' => ['required_with:image_crop', 'integer', 'min:1'],
             'description' => ['nullable', 'string'],
             "due_date" => ['nullable', 'date',],
             'project_id'=> ['required', 'exists:projects,id'],

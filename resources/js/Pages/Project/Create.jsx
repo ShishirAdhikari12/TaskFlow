@@ -6,10 +6,12 @@ import TextInput from '@/Components/TextInput'
 import InputError from '@/Components/InputError'
 import TextAreaInput from '@/Components/TextAreaInput'
 import SelectInput from '@/Components/SelectInput'
+import ImageCropInput from '@/Components/ImageCropInput'
 
 const Create = () => {
   const { data, setData, post, errors, reset } = useForm({
-    image: '',
+    image: null,
+    image_crop: null,
     name: '',
     status: '',
     description: '',
@@ -45,24 +47,15 @@ const Create = () => {
               <form
                 onSubmit={onSubmit}
                 className='p-4 sm:p-8 md:px-16 lg:px-32 bg-white dark:bg-gray-800 shadow sm:rounded-lg'>
-                {/* Image  */}
-                <div className='mb-2'>
-                  <InputLabel
-                    htmlFor="project_image_path"
-                    value="Project Image"
-                  />
-                  <TextInput
-                    id="project_image_path"
-                    type="file"
-                    name="image"
-                    className="mt-1 block w-full"
-                    onChange={e => setData('image', e.target.files[0])}
-                  />
-                  <InputError
-                    message={errors.image}
-                    className='mt-2 text-red-500'
-                  />
-                </div>
+                <ImageCropInput
+                  id="project_image_path"
+                  label="Project Image"
+                  image={data.image}
+                  onImageChange={(image) => setData('image', image)}
+                  onCropChange={(crop) => setData('image_crop', crop)}
+                  error={errors.image}
+                  cropError={errors.image_crop}
+                />
                 {/* Project Name  */}
                 <div  className='mb-2'>
                   <InputLabel

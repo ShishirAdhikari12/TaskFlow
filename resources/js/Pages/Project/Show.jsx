@@ -24,9 +24,9 @@ export default function Show({ project, tasks, queryParams }) {
           <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg dark:bg-gray-800">
             <div>
               <img
-                src={project.image_path}
+                src={project.image_banner_url}
                 alt={project.name}
-                className='w-full h-64 object-cover'
+                className="block aspect-[3/1] w-full object-cover"
               />
             </div>
             <div className="p-6 text-gray-900 dark:text-gray-100">
